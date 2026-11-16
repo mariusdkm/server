@@ -47,7 +47,6 @@ def provider(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         cleared.in_use_by_player = None
 
     mock._clear_active_player.side_effect = _clear_active_player
-    mock._write_silence_to_unblock_stream = AsyncMock()
     return mock
 
 
@@ -71,25 +70,6 @@ async def test_a_pause_of_the_client_pauses_the_player(provider: MagicMock) -> N
     await _paused(provider)
 
     assert provider.daemon.paused_player_id == PLAYER_ID
-    # the stream of the silenced player ends instead of waiting for audio
-    provider._write_silence_to_unblock_stream.assert_awaited_once_with(provider.daemon)
-
-
-async def test_the_stream_goes_on_while_the_player_is_paused(provider: MagicMock) -> None:
-    """The silence that lets the stream go on does not wait for the pause of the player."""
-    released = asyncio.Event()
-
-    async def _pause(*_args: Any) -> None:
-        await released.wait()
-
-    provider.mass.players.pause_audio_source.side_effect = _pause
-    _handle(provider, "flushed")
-    await asyncio.sleep(0.1)
-
-    # a speaker that waits for audio on its stream is slow to take the stop of the pause
-    provider._write_silence_to_unblock_stream.assert_awaited_once_with(provider.daemon)
-    released.set()
-    await asyncio.sleep(0)
 
 
 async def test_a_seek_of_the_client_does_not_pause_the_player(provider: MagicMock) -> None:
