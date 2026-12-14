@@ -180,6 +180,7 @@ RUN set -x \
         --with-ssl=openssl \
         --with-stdout \
         --with-airplay-2 \
+        --with-mrp-relay \
         --sysconfdir=/etc \
     && make -j$(nproc) \
     && strip shairport-sync \
